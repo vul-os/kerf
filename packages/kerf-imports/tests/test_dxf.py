@@ -282,6 +282,16 @@ EOF
 
 
 class TestReaderLwPolyline:
+    def test_bulge_belongs_to_start_vertex_including_closing_segment(self):
+        doc = read_dxf(
+            "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n90\n3\n70\n1\n"
+            "10\n0\n20\n0\n42\n-0.5\n"
+            "10\n10\n20\n0\n"
+            "10\n10\n20\n5\n42\n1\n"
+            "0\nENDSEC\n0\nEOF\n"
+        )
+        assert doc.entities[0].bulge == [-0.5, 0.0, 1.0]
+
     def test_lwpolyline_closed(self):
         with open(_fixture("lwpolyline.dxf"), "r") as f:
             doc = read_dxf(f.read())
@@ -578,6 +588,13 @@ class TestMapperSketch:
         assert e["type"] == "polyline"
         assert e["closed"] is True
         assert len(e["points"]) == 3
+        assert "bulge" not in e  # Keep the straight-only payload unchanged.
+
+    def test_nonfinite_bulge_does_not_enter_sketch_json(self):
+        poly = DxfPolyline(points=[[0, 0], [1, 0], [2, 0]], bulge=[math.nan, 1, 0])
+        sketch = dxf_to_sketch(DxfDocument(entities=[poly]))
+        assert sketch["entities"][0]["bulge"] == [0, 1, 0]
+        assert any("bulge" in w for w in sketch["warnings"])
 
     def test_polyline_to_sketch_entity(self):
         doc = DxfDocument(entities=[

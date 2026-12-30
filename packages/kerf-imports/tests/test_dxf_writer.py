@@ -29,6 +29,7 @@ import pytest
 
 from kerf_imports.dxf_writer import dxf_export, dxf_export_result, dwg_note
 from kerf_imports.dxf.reader import read_dxf
+from kerf_imports.dxf.mapper import dxf_to_sketch, find_closed_loops
 from kerf_imports.dxf.entities import (
     DxfDocument,
     DxfLine,
@@ -225,6 +226,29 @@ class TestArcRoundTrip:
 # ===========================================================================
 
 class TestPolylineRoundTrip:
+    @pytest.mark.parametrize("version", ["R12", "R2004"])
+    @pytest.mark.parametrize("closed", [True, False])
+    def test_sketch_preserves_signed_polyline_bulges(self, version, closed):
+        points = [[0, 0], [12, 0], [12, 6], [0, 6]]
+        bulges = [0, -0.5, 0, 1 if closed else 0]
+        poly = DxfLwPolyline(points=points, layer="CUT", closed=closed, bulge=bulges)
+        text = dxf_export(DxfDocument(entities=[poly]), version=version)
+        sketch = dxf_to_sketch(read_dxf(text))
+        assert sketch["entities"][0]["bulge"] == bulges
+        assert find_closed_loops(sketch) == ([["e0"]] if closed else [])
+        result = read_dxf(dxf_export(sketch, version=version)).entities[0]
+        assert result.bulge == bulges
+        assert result.points == points
+        assert result.layer == "CUT"
+        assert result.closed is closed
+
+    def test_lwpolyline_subclass_markers(self):
+        poly = DxfLwPolyline(points=[[0, 0], [1, 0]], layer="CUT", bulge=[1, 0])
+        text = dxf_export(DxfDocument(entities=[poly]), version="R2004")
+        lines = [v.strip() for v in text.splitlines()]
+        i = lines.index("LWPOLYLINE")
+        assert lines[i+1:i+7] == ["100", "AcDbEntity", "8", "CUT", "100", "AcDbPolyline"]
+
     def test_lwpolyline_vertices_r2004(self):
         pts = [[0.0, 0.0], [10.0, 0.0], [10.0, 5.0]]
         orig = DxfDocument(entities=[DxfLwPolyline(points=pts, closed=False)])

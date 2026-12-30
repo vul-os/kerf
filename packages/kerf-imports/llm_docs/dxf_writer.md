@@ -27,6 +27,18 @@ result = dxf_export_result(drawing_doc)
 # result: {ok, dxf, reason}
 ```
 
+## Polyline arcs
+
+The DXF sketch importer and writer use an optional `bulge` list alongside
+`points`. Each value describes the segment **starting** at that vertex.
+Zero means straight, positive is counterclockwise and negative is clockwise.
+The last value describes the return to the first point only on a closed path.
+For example, this slot has two straight sides and two semicircular ends:
+
+```json
+{"type":"polyline","points":[[0,0],[12,0],[12,6],[0,6]],"closed":true,"bulge":[0,1,0,1]}
+```
+
 ## Supported entities
 
 | Entity | R12 | R2004 | Notes |

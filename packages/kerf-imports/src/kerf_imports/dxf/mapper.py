@@ -15,7 +15,8 @@ Schema mirrors the FreeCAD sketch translator output::
         {"id": "e1", "type": "circle", "center": {"x": 5, "y": 5}, "radius": 3.0},
         {"id": "e2", "type": "arc", "center": ..., "radius": ...,
          "start_angle": 0.0, "end_angle": 90.0},
-        {"id": "e3", "type": "polyline", "points": [[x,y], ...], "closed": false},
+        {"id": "e3", "type": "polyline", "points": [[x,y], ...], "closed": false,
+         "bulge": [0.5, 0.0, ...]},  // optional, one per vertex
         ...
       ],
       "constraints": [],
@@ -287,13 +288,21 @@ def _entity_to_sketch(
         }
 
     if isinstance(ent, (DxfLwPolyline, DxfPolyline)):
-        return {
+        polyline: dict[str, Any] = {
             "id": eid,
             "type": "polyline",
             "points": ent.points,
             "closed": ent.closed,
             "layer": ent.layer,
         }
+        bulges = ent.bulge[:len(ent.points)]
+        for i, value in enumerate(bulges):
+            if not math.isfinite(value):
+                warnings.append(f"Non-finite bulge at {eid} vertex {i} replaced with zero")
+                bulges[i] = 0.0
+        if any(bulges):
+            polyline["bulge"] = bulges
+        return polyline
 
     if isinstance(ent, DxfInsert):
         # When not expanding inserts, emit as an insert placeholder

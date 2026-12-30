@@ -568,7 +568,9 @@ def _write_lwpolyline(gc, ent: dict, layer: str) -> None:
         bulges.append(0.0)
 
     gc(0, "LWPOLYLINE")
+    gc(100, "AcDbEntity")
     gc(8, layer)
+    gc(100, "AcDbPolyline")
     gc(90, len(pts))
     gc(70, 1 if closed else 0)
     gc(43, 0.0)

@@ -507,7 +507,6 @@ def _parse_lwpolyline(
     xs: list[float] = []
     ys: list[float] = []
     bulges: list[float] = []
-    current_bulge = 0.0
 
     while i < n:
         code, val = pairs[i]
@@ -526,10 +525,7 @@ def _parse_lwpolyline(
         elif code == 10:
             try:
                 xs.append(float(val))
-                # When a new X is encountered, commit the last bulge
-                if len(xs) > len(bulges):
-                    bulges.append(current_bulge)
-                    current_bulge = 0.0
+                bulges.append(0.0)
             except ValueError:
                 pass
         elif code == 20:
@@ -537,17 +533,13 @@ def _parse_lwpolyline(
                 ys.append(float(val))
             except ValueError:
                 pass
-        elif code == 42:
-            # Bulge applies to the NEXT vertex (in DXF this comes after the 10/20 pair)
+        elif code == 42 and bulges:
+            # The current vertex starts the arc, including the closing segment.
             try:
-                current_bulge = float(val)
+                bulges[-1] = float(val)
             except ValueError:
                 pass
         i += 1
-
-    # Align lengths
-    while len(bulges) < len(xs):
-        bulges.append(0.0)
 
     points = [[x, y] for x, y in zip(xs, ys)]
     if len(points) < 2:
@@ -558,7 +550,7 @@ def _parse_lwpolyline(
         closed=closed,
         layer=layer,
         handle=handle,
-        bulge=bulges,
+        bulge=bulges[:len(points)],
     )
 
 

@@ -74,6 +74,24 @@ def _round_trip(doc_or_dict) -> DxfDocument:
 # ===========================================================================
 
 class TestStructure:
+    def test_r12_standard_dimstyle_record(self):
+        lines = dxf_export({}, version="R12").splitlines()
+        tags = [(int(c), v) for c, v in zip(lines[::2], lines[1::2])]
+        start = tags.index((0, "DIMSTYLE"))
+        stop = tags.index((0, "ENDTAB"), start)
+        codes = [code for code, _ in tags[start:stop]]
+        assert codes.count(70) == 1
+        assert [code for code in codes if 170 <= code <= 178] == list(range(170, 179))
+
+    def test_r12_blocks_contain_user_definitions_only(self):
+        doc = DxfDocument(blocks={"PAD": DxfBlock(name="PAD", entities=[
+            DxfCircle(cx=0, cy=0, radius=2)
+        ])})
+        text = dxf_export(doc, version="R12")
+        assert "*MODEL_SPACE" not in text
+        assert "*PAPER_SPACE" not in text
+        assert "PAD" in read_dxf(text).blocks
+
     def test_has_header_section(self):
         text = dxf_export({}, version="R2004")
         assert "HEADER" in _sections(text)

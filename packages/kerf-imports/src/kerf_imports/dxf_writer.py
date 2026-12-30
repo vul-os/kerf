@@ -353,7 +353,6 @@ def _build_dxf(doc: dict, ver_str: str) -> str:
     gc(145, 0.0)
     gc(146, 1.0)
     gc(147, 2.0)
-    gc(70, 0)
     gc(71, 0)
     gc(72, 0)
     gc(73, 1)
@@ -362,6 +361,17 @@ def _build_dxf(doc: dict, ver_str: str) -> str:
     gc(76, 0)
     gc(77, 0)
     gc(78, 0)
+    # R12 readers expect the alternate-unit, fit and colour settings
+    # even when the drawing has no dimension entities.
+    gc(170, 0)  # DIMALT
+    gc(171, 3)  # DIMALTD
+    gc(172, 1)  # DIMTOFL
+    gc(173, 0)  # DIMSAH
+    gc(174, 0)  # DIMTIX
+    gc(175, 0)  # DIMSOXD
+    gc(176, 0)  # DIMCLRD
+    gc(177, 0)  # DIMCLRE
+    gc(178, 0)  # DIMCLRT
     gc(0, "ENDTAB")
 
     gc(0, "ENDSEC")
@@ -370,8 +380,9 @@ def _build_dxf(doc: dict, ver_str: str) -> str:
     gc(0, "SECTION")
     gc(2, "BLOCKS")
 
-    # Standard model-space and paper-space blocks required by the spec
-    for _bname in ("*MODEL_SPACE", "*PAPER_SPACE"):
+    # R12 has no block records for the implicit drawing spaces.
+    spaces = () if r12 else ("*MODEL_SPACE", "*PAPER_SPACE")
+    for _bname in spaces:
         gc(0, "BLOCK")
         gc(8, "0")
         gc(2, _bname)
